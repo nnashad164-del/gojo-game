@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gojo vs Sukuna: 3D Subway Surfers Stickman Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #05070d;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+            touch-action: none;
+        }
+        .orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .glow-blue {
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.85), 0 0 24px rgba(56, 189, 248, 0.5);
+        }
+        .glow-purple {
+            text-shadow: 0 0 14px rgba(192, 132, 252, 0.95), 0 0 28px rgba(168, 85, 247, 0.75);
+        }
+        .glow-red {
+            text-shadow: 0 0 12px rgba(239, 68, 68, 0.85), 0 0 24px rgba(239, 68, 68, 0.5);
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center h-screen m-0 p-2 sm:p-4">
+
+    <!-- Game Container -->
+    <div id="game-container" class="relative w-full max-w-5xl aspect-[16/9] shadow-2xl rounded-2xl overflow-hidden border-2 border-slate-700/80 bg-slate-950">
+        
+        <!-- HUD Overlay -->
+        <div class="absolute top-3 left-3 right-3 flex flex-wrap justify-between items-start gap-2 pointer-events-none z-10">
+            <!-- Left Stats: Distance, Score & High Score -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-slate-900/85 backdrop-blur border border-sky-500/40 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl">
+                    <span class="text-sky-400 font-bold orbitron text-[10px] sm:text-xs block">DISTANCE</span>
+                    <span id="distance-display" class="text-white font-black orbitron text-sm sm:text-xl">0 m</span>
+                </div>
+                <div class="bg-slate-900/85 backdrop-blur border border-indigo-500/40 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl">
+                    <span class="text-indigo-400 font-bold orbitron text-[10px] sm:text-xs block">SCORE</span>
+                    <span id="score-display" class="text-white font-black orbitron text-sm sm:text-xl">0</span>
+                </div>
+                <div class="hidden sm:block bg-slate-900/85 backdrop-blur border border-amber-500/40 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl">
+                    <span class="text-amber-400 font-bold orbitron text-[10px] sm:text-xs block">BEST</span>
+                    <span id="highscore-display" class="text-amber-200 font-black orbitron text-sm sm:text-xl">0</span>
+                </div>
+            </div>
+
+            <!-- Center: Cursed Energy / Hollow Purple Gauge -->
+            <div class="flex flex-col items-center bg-slate-900/85 backdrop-blur border border-purple-500/40 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl min-w-[155px] sm:min-w-[230px]">
+                <div class="flex justify-between w-full text-[10px] sm:text-xs orbitron font-bold mb-1">
+                    <span id="energy-label" class="text-sky-400">CURSED ENERGY</span>
+                    <span id="energy-pct" class="text-white">0%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="energy-bar" class="h-full bg-gradient-to-r from-sky-400 via-blue-500 to-purple-500 transition-all duration-150" style="width: 0%"></div>
+                </div>
+                <span id="power-hint" class="text-[10px] text-purple-300 mt-1 hidden font-bold tracking-wider">PRESS [E] / [SHIFT] FOR HOLLOW PURPLE!</span>
+            </div>
+
+            <!-- Right: Sound Toggle & Target Status -->
+            <div class="flex items-center gap-2">
+                <button id="sound-toggle" class="pointer-events-auto bg-slate-900/90 hover:bg-slate-800 backdrop-blur border border-slate-600 px-3 py-2 rounded-xl text-white font-bold orbitron text-xs flex items-center gap-1.5 cursor-pointer transition">
+                    <span id="sound-icon">🔊</span>
+                    <span id="sound-text" class="hidden sm:inline">SFX ON</span>
+                </button>
+                <div class="hidden md:flex flex-col items-end bg-slate-900/85 backdrop-blur border border-red-500/40 px-4 py-1.5 rounded-xl">
+                    <span class="text-red-400 font-bold orbitron text-[10px]">SHIBUYA B5F</span>
+                    <span class="text-red-500 font-black orbitron text-sm glow-red">SUKUNA</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Screen / Game Over Modal -->
+        <div id="modal-screen" class="absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center z-20 text-center p-4 sm:p-6 transition-all duration-300">
+            <div class="inline-block px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs orbitron tracking-widest mb-2">
+                3D SUBWAY PURSUIT • STICKMAN EDITION
+            </div>
+            <h1 id="modal-title" class="text-3xl sm:text-5xl md:text-6xl font-black orbitron glow-blue text-sky-400 mb-2">GOJO'S PURSUIT</h1>
+            <p id="modal-desc" class="text-slate-300 text-sm sm:text-lg mb-5 max-w-lg">
+                Sprint down the 3 railway tracks chasing <span class="text-rose-400 font-bold">Sukuna</span>! Dodge incoming trains, leap barriers, slide under signs, and unleash <span class="text-purple-400 font-bold">Hollow Purple</span>.
+            </p>
+            
+            <div id="final-stats" class="hidden mb-5 bg-slate-900/95 border border-slate-700 px-6 py-3 rounded-xl flex gap-6">
+                <div>
+                    <p class="text-slate-400 text-xs orbitron">DISTANCE</p>
+                    <p id="final-distance" class="text-2xl font-black orbitron text-sky-400">0 m</p>
+                </div>
+                <div class="border-l border-slate-700 pl-6">
+                    <p class="text-slate-400 text-xs orbitron">SCORE</p>
+                    <p id="final-score" class="text-2xl font-black orbitron text-white">0</p>
+                </div>
+                <div class="border-l border-slate-700 pl-6">
+                    <p class="text-slate-400 text-xs orbitron">BEST</p>
+                    <p id="final-best" class="text-2xl font-black orbitron text-amber-400">0</p>
+                </div>
+            </div>
+
+            <button id="start-btn" class="relative group px-9 py-3.5 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold orbitron text-base sm:text-lg rounded-xl shadow-lg shadow-sky-500/30 transition transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer">
+                PLAY
+            </button>
+
+            <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4 text-xs text-slate-400 bg-slate-900/70 px-4 py-2.5 rounded-xl border border-slate-800">
+                <span>⬅️➡️ / A D: SWITCH LANE</span>
+                <span>⬆️ / W / SPACE: JUMP</span>
+                <span>⬇️ / S: SLIDE</span>
+                <span>E / SHIFT: HOLLOW PURPLE</span>
+            </div>
+        </div>
+
+        <!-- Canvas -->
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <!-- Mobile Touch Controls Bar -->
+    <div class="flex flex-wrap justify-center gap-2 sm:gap-4 mt-3 w-full max-w-5xl md:hidden">
+        <button id="touch-left" class="px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white font-bold active:bg-slate-700">⬅️ LEFT</button>
+        <button id="touch-duck" class="px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white font-bold active:bg-slate-700">⬇️ SLIDE</button>
+        <button id="touch-jump" class="px-5 py-3 bg-sky-600 border border-sky-500 rounded-xl text-white font-bold active:bg-sky-500">⬆️ JUMP</button>
+        <button id="touch-right" class="px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-white font-bold active:bg-slate-700">RIGHT ➡️</button>
+        <button id="touch-purple" class="px-4 py-3 bg-purple-700 border border-purple-500 rounded-xl text-white font-bold active:bg-purple-600 opacity-50">🟣 PURPLE</button>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. BUILT-IN WEB AUDIO API SOUND ENGINE
+        // ==========================================
+        const SoundEngine = {
+            ctx: null,
+            muted: false,
+            bgmInterval: null,
+            stepIndex: 0,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+
+            toggleMute() {
+                this.muted = !this.muted;
+                const icon = document.getElementById('sound-icon');
+                const text = document.getElementById('sound-text');
+                icon.innerText = this.muted ? '🔇' : '🔊';
+                text.innerText = this.muted ? 'MUTED' : 'SFX ON';
+                if (this.muted) {
+                    this.stopBGM();
+                } else if (gameState === 'PLAYING') {
+                    this.startBGM();
+                }
+            },
+
+            // Synthesized Lane Switch Whoosh
+            playLaneSwitch() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(480, now + 0.09);
+
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            },
+
+            // Synthesized Jump Upward Sweep
+            playJump() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(580, now + 0.22);
+
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+            },
+
+            // Synthesized Slide Low-Pass Scrape
+            playSlide() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = this.ctx.sampleRate * 0.25;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(900, now);
+                filter.frequency.exponentialRampToValueAtTime(220, now + 0.25);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.18, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            },
+
+            // Synthesized Cursed Orb Pickup Chime (rising pitch with combo)
+            playOrbPickup(combo) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const baseFreq = Math.min(1200, 520 + combo * 45);
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(baseFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.14);
+
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            },
+
+            // Synthesized Hollow Purple Charge & Massive Energy Blast
+            playHollowPurple() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // Deep sub-bass drop
+                const sub = this.ctx.createOscillator();
+                const subGain = this.ctx.createGain();
+                sub.type = 'sawtooth';
+                sub.frequency.setValueAtTime(160, now);
+                sub.frequency.exponentialRampToValueAtTime(38, now + 0.85);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1400, now);
+                filter.frequency.exponentialRampToValueAtTime(180, now + 0.85);
+
+                subGain.gain.setValueAtTime(0.38, now);
+                subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+                sub.connect(filter);
+                filter.connect(subGain);
+                subGain.connect(this.ctx.destination);
+                sub.start(now);
+                sub.stop(now + 0.9);
+
+                // High harmonic energy shimmer
+                const shimmer = this.ctx.createOscillator();
+                const shimGain = this.ctx.createGain();
+                shimmer.type = 'triangle';
+                shimmer.frequency.setValueAtTime(440, now);
+                shimmer.frequency.exponentialRampToValueAtTime(1180, now + 0.45);
+                shimGain.gain.setValueAtTime(0.2, now);
+                shimGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+                shimmer.connect(shimGain);
+                shimGain.connect(this.ctx.destination);
+                shimmer.start(now);
+                shimmer.stop(now + 0.5);
+            },
+
+            // Synthesized Obstacle Smash (during Hollow Purple)
+            playSmash() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(130, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            },
+
+            // Synthesized Train Crash / Game Over Impact
+            playCrash() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                // Impact thud
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.45);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.48);
+            },
+
+            // Dark-Anime Synth Bassline Loop
+            startBGM() {
+                this.stopBGM();
+                if (this.muted || !this.ctx) return;
+
+                // Energetic minor-key anime bass notes (D minor / Phrygian feel)
+                const bassNotes = [73.42, 73.42, 87.31, 73.42, 98.00, 87.31, 77.78, 65.41];
+                const leadNotes = [293.66, 0, 349.23, 329.63, 293.66, 0, 261.63, 220.00];
+                this.stepIndex = 0;
+
+                const tick = () => {
+                    if (this.muted || gameState !== 'PLAYING' || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const idx = this.stepIndex % bassNotes.length;
+
+                    // Bass pulse
+                    const bOsc = this.ctx.createOscillator();
+                    const bGain = this.ctx.createGain();
+                    const bFilter = this.ctx.createBiquadFilter();
+                    bOsc.type = 'sawtooth';
+                    bOsc.frequency.setValueAtTime(bassNotes[idx] * (hollowPurpleActive ? 1.12 : 1), now);
+
+                    bFilter.type = 'lowpass';
+                    bFilter.frequency.setValueAtTime(hollowPurpleActive ? 650 : 420, now);
+
+                    bGain.gain.setValueAtTime(0.11, now);
+                    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                    bOsc.connect(bFilter);
+                    bFilter.connect(bGain);
+                    bGain.connect(this.ctx.destination);
+                    bOsc.start(now);
+                    bOsc.stop(now + 0.17);
+
+                    // Occasional dark synth lead accent
+                    if (leadNotes[idx] > 0) {
+                        const lOsc = this.ctx.createOscillator();
+                        const lGain = this.ctx.createGain();
+                        lOsc.type = 'triangle';
+                        lOsc.frequency.setValueAtTime(leadNotes[idx] * (hollowPurpleActive ? 1.25 : 1), now);
+                        lGain.gain.setValueAtTime(0.05, now);
+                        lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        lOsc.connect(lGain);
+                        lGain.connect(this.ctx.destination);
+                        lOsc.start(now);
+                        lOsc.stop(now + 0.16);
+                    }
+
+                    this.stepIndex++;
+                    const tempoMs = hollowPurpleActive ? 145 : 185;
+                    this.bgmInterval = setTimeout(tick, tempoMs);
+                };
+
+                tick();
+            },
+
+            stopBGM() {
+                if (this.bgmInterval) {
+                    clearTimeout(this.bgmInterval);
+                    this.bgmInterval = null;
+                }
+            }
+        };
+
+        document.getElementById('sound-toggle').addEventListener('click', () => {
+            SoundEngine.init();
+            SoundEngine.toggleMute();
+        });
+
+        // ==========================================
+        // 2. 3D PERSPECTIVE PROJECTION ENGINE
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const container = document.getElementById('game-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 3D World Coordinates:
+        // x: -1 (Left Lane), 0 (Center Lane), +1 (Right Lane)
+        // y: height above railway track (0 = ground level)
+        // z: depth into the screen (0 = camera/foreground, 1 = far horizon vanishing point)
+        function project3D(worldX, worldY, z) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const horizonY = h * 0.34;
+            const groundBaseY = h * 0.90;
+
+            // Non-linear perspective curve so tracks widen naturally toward the player
+            const persp = Math.pow(1 - z, 1.55);
+            const scale = 0.08 + 0.92 * persp;
+
+            const screenX = w * 0.5 + worldX * (w * 0.25) * scale;
+            const groundY = horizonY + (groundBaseY - horizonY) * persp;
+            const screenY = groundY - worldY * (h * 0.42) * scale;
+
+            return { x: screenX, y: screenY, scale, groundY };
+        }
+
+        // Game States & Metrics
+        let gameState = 'START';
+        let distance = 0;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('gojo_subway_best') || '0', 10);
+        let speedZ = 0.011; // Speed along Z-axis per frame
+        let frameCount = 0;
+        let cursedEnergy = 0;
+        let orbCombo = 0;
+        let hollowPurpleActive = false;
+        let hollowPurpleTimer = 0;
+        let purpleProjectiles = [];
+        let particles = [];
+        let trackScroll = 0;
+
+        document.getElementById('highscore-display').innerText = highScore;
+
+        // Helper: Articulated Stickman Limb
+        function drawLimb(ctx, x1, y1, angle1, len1, angle2, len2, color, lineWidth) {
+            const jointX = x1 + Math.sin(angle1) * len1;
+            const jointY = y1 + Math.cos(angle1) * len1;
+            const endX = jointX + Math.sin(angle1 + angle2) * len2;
+            const endY = jointY + Math.cos(angle1 + angle2) * len2;
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(jointX, jointY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+
+            return { jointX, jointY, endX, endY };
+        }
+
+        // ==========================================
+        // 3. CHARACTERS: SATORU GOJO & RYOMEN SUKUNA
+        // ==========================================
+        // Satoru Gojo (Foreground 3/4 Back-Angle Stickman with White Spiky Hair & Blindfold/Six Eyes)
+        const player = {
+            lane: 0, // -1, 0, +1
+            visualX: 0,
+            z: 0.14,
+            jumpY: 0,
+            vy: 0,
+            isJumping: false,
+            isSliding: false,
+            slideTimer: 0,
+            runCycle: 0,
+
+            switchLane(dir) {
+                const next = this.lane + dir;
+                if (next >= -1 && next <= 1) {
+                    this.lane = next;
+                    SoundEngine.playLaneSwitch();
+                }
+            },
+
+            jump() {
+                if (!this.isJumping) {
+                    this.vy = 0.044;
+                    this.isJumping = true;
+                    this.isSliding = false;
+                    SoundEngine.playJump();
+                }
+            },
+
+            slide() {
+                if (!this.isSliding) {
+                    if (this.isJumping) {
+                        // Fast-drop slam into a slide
+                        this.vy = -0.055;
+                    }
+                    this.isSliding = true;
+                    this.slideTimer = 38;
+                    SoundEngine.playSlide();
+                }
+            },
+
+            update() {
+                // Smooth horizontal lane interpolation
+                this.visualX += (this.lane - this.visualX) * 0.24;
+
+                if (this.isJumping) {
+                    this.jumpY += this.vy;
+                    this.vy -= 0.0026;
+                    if (this.jumpY <= 0) {
+                        this.jumpY = 0;
+                        this.vy = 0;
+                        this.isJumping = false;
+                    }
+                }
+
+                if (this.isSliding) {
+                    this.slideTimer--;
+                    if (this.slideTimer <= 0) {
+                        this.isSliding = false;
+                    }
+                }
+
+                this.runCycle += 0.28 + speedZ * 6;
+            },
+
+            draw() {
+                const groundProj = project3D(this.visualX, 0, this.z);
+                const charProj = project3D(this.visualX, this.jumpY, this.z);
+                const s = charProj.scale;
+
+                ctx.save();
+
+                // Ground Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.beginPath();
+                ctx.ellipse(groundProj.x, groundProj.y + 4 * s, 24 * s, 8 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Infinity / Hollow Purple Cursed Aura
+                ctx.shadowColor = hollowPurpleActive ? '#c084fc' : '#38bdf8';
+                ctx.shadowBlur = hollowPurpleActive ? 26 : 14;
+
+                const baseX = charProj.x;
+                const baseY = charProj.y;
+
+                // Pose angles for running into the 3D screen (slight 3/4 turn so face & hair are visible)
+                const cycle = Math.sin(this.runCycle);
+                const bounce = this.isJumping ? 0 : Math.abs(Math.cos(this.runCycle)) * 6 * s;
+
+                let hipX = baseX;
+                let hipY = baseY - 46 * s - bounce;
+                let shoulderX = baseX + 2 * s;
+                let shoulderY = baseY - 82 * s - bounce;
+                let headX = baseX + 3 * s;
+                let headY = baseY - 102 * s - bounce;
+
+                let lLeg1 = cycle * 0.65, lLeg2 = cycle > 0 ? 0.2 : 0.85;
+                let rLeg1 = -cycle * 0.65, rLeg2 = -cycle > 0 ? 0.2 : 0.85;
+                let lArm1 = -cycle * 0.75, lArm2 = -0.45;
+                let rArm1 = cycle * 0.75, rArm2 = -0.45;
+
+                if (this.isSliding) {
+                    hipX = baseX - 4 * s;
+                    hipY = baseY - 20 * s;
+                    shoulderX = baseX - 10 * s;
+                    shoulderY = baseY - 44 * s;
+                    headX = baseX - 12 * s;
+                    headY = baseY - 60 * s;
+                    lLeg1 = 1.25; lLeg2 = 0.1;
+                    rLeg1 = 0.65; rLeg2 = 1.1;
+                    lArm1 = -0.9; lArm2 = -0.4;
+                    rArm1 = 0.9; rArm2 = 0.4;
+                } else if (this.isJumping) {
+                    lLeg1 = 0.6; lLeg2 = 0.9;
+                    rLeg1 = -0.45; rLeg2 = 0.75;
+                    lArm1 = -1.1; lArm2 = -0.3;
+                    rArm1 = 1.1; rArm2 = -0.3;
+                }
+
+                const uniformDark = '#090d16';
+                const auraStroke = hollowPurpleActive ? '#c084fc' : '#38bdf8';
+
+                // Left & Right Legs (Stickman limbs)
+                drawLimb(ctx, hipX - 6 * s, hipY, lLeg1, 22 * s, lLeg2, 22 * s, uniformDark, 6.5 * s);
+                drawLimb(ctx, hipX + 6 * s, hipY, rLeg1, 22 * s, rLeg2, 22 * s, uniformDark, 6.5 * s);
+
+                // Torso (Jujutsu High dark uniform with glowing energy outline)
+                ctx.strokeStyle = auraStroke;
+                ctx.lineWidth = 11 * s;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(hipX, hipY);
+                ctx.lineTo(shoulderX, shoulderY);
+                ctx.stroke();
+
+                ctx.strokeStyle = uniformDark;
+                ctx.lineWidth = 8.5 * s;
+                ctx.beginPath();
+                ctx.moveTo(hipX, hipY);
+                ctx.lineTo(shoulderX, shoulderY);
+                ctx.stroke();
+
+                // Left & Right Arms
+                drawLimb(ctx, shoulderX - 9 * s, shoulderY, lArm1, 18 * s, lArm2, 16 * s, uniformDark, 5.5 * s);
+                const rightHand = drawLimb(ctx, shoulderX + 9 * s, shoulderY, rArm1, 18 * s, rArm2, 16 * s, uniformDark, 5.5 * s);
+
+                // Cursed Energy Orb in Gojo's right hand
+                ctx.fillStyle = hollowPurpleActive ? '#e879f9' : '#38bdf8';
+                ctx.beginPath();
+                ctx.arc(rightHand.endX, rightHand.endY, (hollowPurpleActive ? 8 : 4.5) * s, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Gojo's Head (3/4 View showing Spiky White Hair + Blindfold / Glowing Six Eyes)
+                const hr = 15.5 * s;
+                ctx.translate(headX, headY);
+
+                // Head circle
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(0, 0, hr, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Signature Black Blindfold (angled slightly in 3/4 view)
+                ctx.fillStyle = '#05070d';
+                ctx.beginPath();
+                ctx.roundRect(-hr * 0.95, -hr * 0.42, hr * 1.9, hr * 0.55, 3 * s);
+                ctx.fill();
+
+                // If Hollow Purple is active, Six Eyes glow through the blindfold
+                if (hollowPurpleActive) {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.ellipse(hr * 0.35, -hr * 0.15, 4 * s, 2.2 * s, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Spiky White/Silver Anime Hair Crown
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.4 * s;
+                ctx.beginPath();
+                ctx.moveTo(-hr * 1.05, -hr * 0.2);
+                ctx.lineTo(-hr * 1.45, -hr * 0.95);
+                ctx.lineTo(-hr * 0.7, -hr * 0.85);
+                ctx.lineTo(-hr * 0.45, -hr * 1.65);
+                ctx.lineTo(0, -hr * 1.05);
+                ctx.lineTo(hr * 0.45, -hr * 1.7);
+                ctx.lineTo(hr * 0.75, -hr * 0.9);
+                ctx.lineTo(hr * 1.45, -hr * 0.95);
+                ctx.lineTo(hr * 1.05, -hr * 0.2);
+                ctx.lineTo(hr * 1.2, hr * 0.25);
+                ctx.lineTo(0, -hr * 0.45);
+                ctx.lineTo(-hr * 1.2, hr * 0.25);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        };
+
+        // Ryomen Sukuna (Running ahead down the 3D tracks in the distance)
+        const sukuna = {
+            lane: 0,
+            visualX: 0,
+            z: 0.56,
+            runCycle: 0,
+            switchTimer: 0,
+
+            update() {
+                this.switchTimer++;
+                if (this.switchTimer > 95) {
+                    this.switchTimer = 0;
+                    this.lane = Math.floor(Math.random() * 3) - 1;
+                }
+                this.visualX += (this.lane - this.visualX) * 0.12;
+                const targetZ = hollowPurpleActive ? 0.68 : 0.54;
+                this.z += (targetZ - this.z) * 0.05;
+                this.runCycle += 0.34 + speedZ * 6;
+            },
+
+            draw() {
+                const proj = project3D(this.visualX, 0, this.z);
+                const s = proj.scale * 1.25;
+                ctx.save();
+
+                // Shadow
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.beginPath();
+                ctx.ellipse(proj.x, proj.y + 3 * s, 22 * s, 7 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Crimson Cursed Aura
+                ctx.shadowColor = '#ef4444';
+                ctx.shadowBlur = 18;
+
+                const cycle = Math.sin(this.runCycle);
+                const bounce = Math.abs(Math.cos(this.runCycle)) * 7 * s;
+                const hipX = proj.x;
+                const hipY = proj.y - 44 * s - bounce;
+                const shoulderX = proj.x;
+                const shoulderY = proj.y - 80 * s - bounce;
+                const headX = proj.x;
+                const headY = proj.y - 100 * s - bounce;
+
+                drawLimb(ctx, hipX - 6 * s, hipY, cycle * 0.8, 20 * s, 0.4, 20 * s, '#1c1917', 6 * s);
+                drawLimb(ctx, hipX + 6 * s, hipY, -cycle * 0.8, 20 * s, 0.4, 20 * s, '#1c1917', 6 * s);
+
+                // Torso
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 10 * s;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(hipX, hipY);
+                ctx.lineTo(shoulderX, shoulderY);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#1c1917';
+                ctx.lineWidth = 7.5 * s;
+                ctx.beginPath();
+                ctx.moveTo(hipX, hipY);
+                ctx.lineTo(shoulderX, shoulderY);
+                ctx.stroke();
+
+                // Arms
+                drawLimb(ctx, shoulderX - 9 * s, shoulderY, -cycle * 0.9, 17 * s, -0.5, 15 * s, '#1c1917', 5 * s);
+                drawLimb(ctx, shoulderX + 9 * s, shoulderY, cycle * 0.9, 17 * s, -0.5, 15 * s, '#1c1917', 5 * s);
+
+                // Sukuna Head with Pink/Salmon Spiky Hair & Black Tattoos
+                const hr = 15 * s;
+                ctx.translate(headX, headY);
+                ctx.fillStyle = '#fde6d8';
+                ctx.beginPath();
+                ctx.arc(0, 0, hr, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Spiky Pink/Salmon Hair
+                ctx.fillStyle = '#f472b6';
+                ctx.strokeStyle = '#db2777';
+                ctx.lineWidth = 1.3 * s;
+                ctx.beginPath();
+                ctx.moveTo(-hr * 1.1, 0);
+                ctx.lineTo(-hr * 1.5, -hr * 0.85);
+                ctx.lineTo(-hr * 0.65, -hr * 0.8);
+                ctx.lineTo(-hr * 0.4, -hr * 1.55);
+                ctx.lineTo(0, -hr * 0.95);
+                ctx.lineTo(hr * 0.4, -hr * 1.55);
+                ctx.lineTo(hr * 0.65, -hr * 0.8);
+                ctx.lineTo(hr * 1.5, -hr * 0.85);
+                ctx.lineTo(hr * 1.1, 0);
+                ctx.lineTo(0, -hr * 0.45);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Black Facial Markings
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2 * s;
+                ctx.beginPath();
+                ctx.moveTo(-hr * 0.55, hr * 0.15);
+                ctx.lineTo(-hr * 0.25, hr * 0.35);
+                ctx.moveTo(hr * 0.55, hr * 0.15);
+                ctx.lineTo(hr * 0.25, hr * 0.35);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        };
+
+        // ==========================================
+        // 4. 3D OBSTACLES & CURSED ENERGY ORBS
+        // ==========================================
+        let obstacles = [];
+        let orbs = [];
+
+        class Obstacle3D {
+            constructor(lane, kind) {
+                this.lane = lane; // -1, 0, +1
+                this.kind = kind; // 'train', 'barrier', 'overhead'
+                this.z = 1.0;     // Starts at horizon
+                this.lengthZ = kind === 'train' ? 0.18 : 0.035;
+            }
+
+            update() {
+                const extra = this.kind === 'train' ? speedZ * 0.35 : 0;
+                this.z -= (speedZ + extra);
+            }
+
+            draw() {
+                const zFront = Math.max(0.02, this.z);
+                const zBack = Math.min(1.0, this.z + this.lengthZ);
+                if (zFront >= 1.0 || zBack <= 0.02) return;
+
+                ctx.save();
+                if (this.kind === 'train') {
+                    // 3D Perspective Subway Train Car (Top, Side, and Front Face)
+                    const halfW = 0.38;
+                    const trainH = 0.36;
+
+                    const fBL = project3D(this.lane - halfW, 0, zFront);
+                    const fBR = project3D(this.lane + halfW, 0, zFront);
+                    const fTL = project3D(this.lane - halfW, trainH, zFront);
+                    const fTR = project3D(this.lane + halfW, trainH, zFront);
+
+                    const bBL = project3D(this.lane - halfW, 0, zBack);
+                    const bBR = project3D(this.lane + halfW, 0, zBack);
+                    const bTL = project3D(this.lane - halfW, trainH, zBack);
+                    const bTR = project3D(this.lane + halfW, trainH, zBack);
+
+                    // Roof
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.beginPath();
+                    ctx.moveTo(fTL.x, fTL.y);
+                    ctx.lineTo(fTR.x, fTR.y);
+                    ctx.lineTo(bTR.x, bTR.y);
+                    ctx.lineTo(bTL.x, bTL.y);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Inner Side Wall (visible when train is in left or right lane)
+                    if (this.lane < 0) {
+                        ctx.fillStyle = '#475569';
+                        ctx.beginPath();
+                        ctx.moveTo(fBR.x, fBR.y);
+                        ctx.lineTo(fTR.x, fTR.y);
+                        ctx.lineTo(bTR.x, bTR.y);
+                        ctx.lineTo(bBR.x, bBR.y);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (this.lane > 0) {
+                        ctx.fillStyle = '#475569';
+                        ctx.beginPath();
+                        ctx.moveTo(fBL.x, fBL.y);
+                        ctx.lineTo(fTL.x, fTL.y);
+                        ctx.lineTo(bTL.x, bTL.y);
+                        ctx.lineTo(bBL.x, bBL.y);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+
+                    // Front Face of Subway Train
+                    ctx.fillStyle = '#cbd5e1';
+                    ctx.beginPath();
+                    ctx.moveTo(fBL.x, fBL.y);
+                    ctx.lineTo(fBR.x, fBR.y);
+                    ctx.lineTo(fTR.x, fTR.y);
+                    ctx.lineTo(fTL.x, fTL.y);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Shibuya Line Blue Stripe
+                    const stripeTop = project3D(this.lane - halfW, trainH * 0.45, zFront);
+                    const stripeBot = project3D(this.lane + halfW, trainH * 0.30, zFront);
+                    ctx.fillStyle = '#0284c7';
+                    ctx.fillRect(fBL.x, stripeTop.y, fBR.x - fBL.x, stripeBot.y - stripeTop.y);
+
+                    // Windshield
+                    const winTL = project3D(this.lane - halfW * 0.78, trainH * 0.86, zFront);
+                    const winBR = project3D(this.lane + halfW * 0.78, trainH * 0.54, zFront);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(winTL.x, winTL.y, winBR.x - winTL.x, winBR.y - winTL.y);
+
+                    // Glowing Headlights
+                    const hlLeft = project3D(this.lane - halfW * 0.62, trainH * 0.16, zFront);
+                    const hlRight = project3D(this.lane + halfW * 0.62, trainH * 0.16, zFront);
+                    ctx.shadowColor = '#fef08a';
+                    ctx.shadowBlur = 14;
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(hlLeft.x, hlLeft.y, 6 * fBL.scale, 0, Math.PI * 2);
+                    ctx.arc(hlRight.x, hlRight.y, 6 * fBL.scale, 0, Math.PI * 2);
+                    ctx.fill();
+
+                } else if (this.kind === 'barrier') {
+                    // Low Station Barrier (Jump over!)
+                    const halfW = 0.38;
+                    const barH = 0.16;
+                    const bl = project3D(this.lane - halfW, 0, zFront);
+                    const br = project3D(this.lane + halfW, 0, zFront);
+                    const tl = project3D(this.lane - halfW, barH, zFront);
+
+                    const w = br.x - bl.x;
+                    const h = bl.y - tl.y;
+
+                    ctx.fillStyle = '#eab308';
+                    ctx.fillRect(tl.x, tl.y, w, h);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(tl.x + w * 0.08, tl.y + h * 0.25, w * 0.84, h * 0.22);
+                    ctx.fillRect(tl.x + w * 0.08, tl.y + h * 0.62, w * 0.84, h * 0.22);
+
+                } else if (this.kind === 'overhead') {
+                    // High Overhead Station Gate (Slide under!)
+                    const halfW = 0.40;
+                    const botY = 0.17;
+                    const topY = 0.38;
+
+                    const bl = project3D(this.lane - halfW, botY, zFront);
+                    const br = project3D(this.lane + halfW, botY, zFront);
+                    const tl = project3D(this.lane - halfW, topY, zFront);
+                    const gL = project3D(this.lane - halfW * 0.9, 0, zFront);
+                    const gR = project3D(this.lane + halfW * 0.9, 0, zFront);
+
+                    // Support side posts
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 5 * bl.scale;
+                    ctx.beginPath();
+                    ctx.moveTo(gL.x, gL.y);
+                    ctx.lineTo(tl.x, tl.y);
+                    ctx.moveTo(gR.x, gR.y);
+                    ctx.lineTo(br.x, tl.y);
+                    ctx.stroke();
+
+                    // Overhead Signboard
+                    const w = br.x - bl.x;
+                    const h = bl.y - tl.y;
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(tl.x, tl.y, w, h);
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2.5 * bl.scale;
+                    ctx.strokeRect(tl.x, tl.y, w, h);
+
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.font = `bold ${Math.max(8, Math.floor(14 * bl.scale))}px Orbitron, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('SHIBUYA B5F', (tl.x + br.x) * 0.5, tl.y + h * 0.64);
+                }
+                ctx.restore();
+            }
+        }
+
+        class CursedOrb3D {
+            constructor(lane, zPos = 1.0) {
+                this.lane = lane;
+                this.z = zPos;
+                this.y = 0.11;
+                this.pulse = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.z -= speedZ;
+                this.pulse += 0.15;
+            }
+
+            draw() {
+                if (this.z <= 0.02 || this.z >= 1.0) return;
+                const proj = project3D(this.lane, this.y + Math.sin(this.pulse) * 0.015, this.z);
+                const r = (14 + Math.sin(this.pulse) * 2) * proj.scale;
+
+                ctx.save();
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 16;
+
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+                ctx.beginPath();
+                ctx.arc(proj.x, proj.y, r * 1.45, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#7dd3fc';
+                ctx.beginPath();
+                ctx.arc(proj.x, proj.y, r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(proj.x - r * 0.25, proj.y - r * 0.25, r * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Particle Explosion in 3D screen space
+        function spawnExplosion(screenX, screenY, color) {
+            for (let i = 0; i < 16; i++) {
+                particles.push({
+                    x: screenX,
+                    y: screenY,
+                    vx: (Math.random() - 0.5) * 11,
+                    vy: (Math.random() - 0.5) * 11,
+                    life: 1.0,
+                    color
+                });
+            }
+        }
+
+        // Activate Gojo's Hollow Purple Ability
+        function activateHollowPurple() {
+            if (cursedEnergy >= 100 && !hollowPurpleActive && gameState === 'PLAYING') {
+                hollowPurpleActive = true;
+                hollowPurpleTimer = 260;
+                cursedEnergy = 0;
+                updateEnergyUI();
+                SoundEngine.playHollowPurple();
+
+                // Launch a massive purple energy sphere straight down the track
+                purpleProjectiles.push({
+                    lane: player.lane,
+                    z: player.z + 0.04
+                });
+
+                const p = project3D(player.visualX, 0.15, player.z);
+                spawnExplosion(p.x, p.y, '#c084fc');
+            }
+        }
+
+        function updateEnergyUI() {
+            const bar = document.getElementById('energy-bar');
+            const pct = document.getElementById('energy-pct');
+            const label = document.getElementById('energy-label');
+            const hint = document.getElementById('power-hint');
+            const mobileBtn = document.getElementById('touch-purple');
+
+            if (hollowPurpleActive) {
+                const remain = Math.ceil((hollowPurpleTimer / 260) * 100);
+                bar.style.width = remain + '%';
+                pct.innerText = 'ACTIVE';
+                label.innerText = 'HOLLOW PURPLE';
+                label.className = 'text-purple-400 glow-purple';
+                hint.classList.add('hidden');
+            } else {
+                bar.style.width = cursedEnergy + '%';
+                pct.innerText = Math.floor(cursedEnergy) + '%';
+                label.innerText = 'CURSED ENERGY';
+                label.className = 'text-sky-400';
+
+                if (cursedEnergy >= 100) {
+                    hint.classList.remove('hidden');
+                    mobileBtn.classList.remove('opacity-50');
+                    mobileBtn.classList.add('animate-pulse');
+                } else {
+                    hint.classList.add('hidden');
+                    mobileBtn.classList.add('opacity-50');
+                    mobileBtn.classList.remove('animate-pulse');
+                }
+            }
+        }
+
+        // ==========================================
+        // 5. 3D SHIBUYA STATION TUNNEL & TRACKS
+        // ==========================================
+        function drawStation3D() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const horizonY = h * 0.34;
+
+            // Tunnel Ceiling & Upper Wall Gradient
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            bgGrad.addColorStop(0, '#04060b');
+            bgGrad.addColorStop(1, '#0f172a');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, w, horizonY);
+
+            // Track Bed Floor Gradient
+            const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+            floorGrad.addColorStop(0, '#090d16');
+            floorGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, horizonY, w, h - horizonY);
+
+            // Left & Right Concrete Station Platforms
+            const leftNear = project3D(-1.55, 0, 0);
+            const leftFar = project3D(-1.55, 0, 1);
+            const leftTopNear = project3D(-2.3, 0.14, 0);
+            const leftTopFar = project3D(-2.3, 0.14, 1);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(0, h);
+            ctx.lineTo(leftNear.x, leftNear.y);
+            ctx.lineTo(leftFar.x, leftFar.y);
+            ctx.lineTo(leftTopFar.x, leftTopFar.y);
+            ctx.lineTo(0, leftTopNear.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // Yellow Tactile Safety Line (Left)
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(leftNear.x, leftNear.y);
+            ctx.lineTo(leftFar.x, leftFar.y);
+            ctx.stroke();
+
+            const rightNear = project3D(1.55, 0, 0);
+            const rightFar = project3D(1.55, 0, 1);
+            const rightTopNear = project3D(2.3, 0.14, 0);
+            const rightTopFar = project3D(2.3, 0.14, 1);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.moveTo(w, h);
+            ctx.lineTo(rightNear.x, rightNear.y);
+            ctx.lineTo(rightFar.x, rightFar.y);
+            ctx.lineTo(rightTopFar.x, rightTopFar.y);
+            ctx.lineTo(w, rightTopNear.y);
+            ctx.closePath();
+            ctx.fill();
+
+            // Yellow Tactile Safety Line (Right)
+            ctx.beginPath();
+            ctx.moveTo(rightNear.x, rightNear.y);
+            ctx.lineTo(rightFar.x, rightFar.y);
+            ctx.stroke();
+
+            // Moving Wooden Railway Sleepers across the 3 lanes
+            trackScroll = (trackScroll + speedZ * 2.5) % 0.08;
+            for (let z = trackScroll; z < 1.0; z += 0.08) {
+                const l = project3D(-1.35, 0, z);
+                const r = project3D(1.35, 0, z);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = Math.max(1.5, 9 * l.scale);
+                ctx.beginPath();
+                ctx.moveTo(l.x, l.y);
+                ctx.lineTo(r.x, r.y);
+                ctx.stroke();
+            }
+
+            // 6 Steel Rails (2 rails per lane for Left -1, Center 0, Right +1)
+            [-1, 0, 1].forEach(lane => {
+                [-0.22, 0.22].forEach(railOffset => {
+                    const near = project3D(lane + railOffset, 0, 0);
+                    const far = project3D(lane + railOffset, 0, 1);
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(near.x, near.y);
+                    ctx.lineTo(far.x, far.y);
+                    ctx.stroke();
+                });
+            });
+
+            // Tunnel Pillars & Glowing Neon Strips rushing past on both sides
+            for (let z = (trackScroll * 2.5) % 0.2; z < 1.0; z += 0.2) {
+                [-1.75, 1.75].forEach(px => {
+                    const bot = project3D(px, 0.12, z);
+                    const top = project3D(px, 0.95, z);
+                    const pw = 24 * bot.scale;
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.fillRect(bot.x - pw * 0.5, top.y, pw, bot.y - top.y);
+
+                    ctx.fillStyle = hollowPurpleActive ? '#c084fc' : '#0284c7';
+                    ctx.fillRect(bot.x - pw * 0.12, top.y + (bot.y - top.y) * 0.2, pw * 0.24, (bot.y - top.y) * 0.5);
+                });
+            }
+
+            // Distant Shibuya Tunnel Arch Glow
+            const archGrad = ctx.createRadialGradient(w * 0.5, horizonY, 5, w * 0.5, horizonY, w * 0.22);
+            archGrad.addColorStop(0, hollowPurpleActive ? 'rgba(192, 132, 252, 0.35)' : 'rgba(56, 189, 248, 0.25)');
+            archGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+            ctx.fillStyle = archGrad;
+            ctx.fillRect(0, 0, w, horizonY + 40);
+        }
+
+        // Spawn Waves of Trains, Barriers, Overhead Gates, and Orb Lines
+        function spawnEntities() {
+            const interval = Math.max(46, 92 - Math.floor(distance / 30));
+            if (frameCount % interval === 0) {
+                const lanes = [-1, 0, 1];
+                // Shuffle lanes so at least 1 lane always has a clear or jumpable/slideable path
+                lanes.sort(() => Math.random() - 0.5);
+
+                const primaryKind = ['train', 'barrier', 'overhead'][Math.floor(Math.random() * 3)];
+                obstacles.push(new Obstacle3D(lanes[0], primaryKind));
+
+                // 55% chance to place a second obstacle in another lane
+                if (Math.random() < 0.55) {
+                    const secondKind = Math.random() < 0.5 ? 'barrier' : 'train';
+                    obstacles.push(new Obstacle3D(lanes[1], secondKind));
+                }
+
+                // Spawn a line of 3 glowing blue Cursed Energy Orbs in the open lane
+                const orbLane = lanes[2];
+                for (let k = 0; k < 3; k++) {
+                    orbs.push(new CursedOrb3D(orbLane, 1.0 + k * 0.06));
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. MAIN GAME LOOP
+        // ==========================================
+        function gameLoop() {
+            if (gameState !== 'PLAYING') return;
+
+            frameCount++;
+            const currentSpeed = hollowPurpleActive ? speedZ * 1.35 : speedZ;
+            distance += currentSpeed * 45;
+            score += currentSpeed * 140;
+            speedZ = Math.min(0.024, 0.011 + distance * 0.0000045);
+
+            document.getElementById('distance-display').innerText = Math.floor(distance) + ' m';
+            document.getElementById('score-display').innerText = Math.floor(score);
+
+            if (hollowPurpleActive) {
+                hollowPurpleTimer--;
+                updateEnergyUI();
+                if (hollowPurpleTimer <= 0) {
+                    hollowPurpleActive = false;
+                    updateEnergyUI();
+                }
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawStation3D();
+
+            spawnEntities();
+            player.update();
+            sukuna.update();
+
+            // Update & Check Cursed Energy Orbs
+            for (let i = orbs.length - 1; i >= 0; i--) {
+                const orb = orbs[i];
+                orb.update();
+
+                if (
+                    orb.lane === player.lane &&
+                    Math.abs(orb.z - player.z) < 0.045 &&
+                    player.jumpY < 0.22
+                ) {
+                    orbCombo++;
+                    score += 50;
+                    SoundEngine.playOrbPickup(orbCombo);
+                    if (!hollowPurpleActive) {
+                        cursedEnergy = Math.min(100, cursedEnergy + 12);
+                        updateEnergyUI();
+                    }
+                    const p = project3D(orb.lane, orb.y, orb.z);
+                    spawnExplosion(p.x, p.y, '#38bdf8');
+                    orbs.splice(i, 1);
+                    continue;
+                }
+
+                if (orb.z < 0.02) {
+                    orbCombo = 0;
+                    orbs.splice(i, 1);
+                }
+            }
+
+            // Update Hollow Purple Energy Spheres flying down the track
+            for (let i = purpleProjectiles.length - 1; i >= 0; i--) {
+                const proj = purpleProjectiles[i];
+                proj.z += 0.032;
+                if (proj.z > 1.0) {
+                    purpleProjectiles.splice(i, 1);
+                }
+            }
+
+            // Update Obstacles & Check 3D Collisions
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.update();
+
+                // Check if obliterated by a Hollow Purple projectile
+                let smashed = false;
+                for (const pp of purpleProjectiles) {
+                    if (Math.abs(pp.z - obs.z) < 0.14) {
+                        smashed = true;
+                        break;
+                    }
+                }
+
+                // Check collision with Gojo
+                const zHit = obs.z <= player.z + 0.025 && (obs.z + obs.lengthZ) >= player.z - 0.025;
+                if (smashed || (zHit && obs.lane === player.lane && hollowPurpleActive)) {
+                    const p = project3D(obs.lane, 0.15, Math.max(0.1, obs.z));
+                    spawnExplosion(p.x, p.y, '#c084fc');
+                    SoundEngine.playSmash();
+                    score += 150;
+                    obstacles.splice(i, 1);
+                    continue;
+                }
+
+                if (zHit && obs.lane === player.lane) {
+                    let hit = false;
+                    if (obs.kind === 'train') {
+                        hit = true;
+                    } else if (obs.kind === 'barrier' && player.jumpY < 0.13) {
+                        hit = true;
+                    } else if (obs.kind === 'overhead' && !player.isSliding) {
+                        hit = true;
+                    }
+
+                    if (hit) {
+                        SoundEngine.playCrash();
+                        gameOver();
+                        return;
+                    }
+                }
+
+                if (obs.z + obs.lengthZ < 0.01) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Painter's Algorithm Depth Sorting (Render furthest Z -> closest Z)
+            const renderList = [];
+            renderList.push({ z: sukuna.z, draw: () => sukuna.draw() });
+            renderList.push({ z: player.z, draw: () => player.draw() });
+
+            obstacles.forEach(obs => renderList.push({ z: obs.z, draw: () => obs.draw() }));
+            orbs.forEach(orb => renderList.push({ z: orb.z, draw: () => orb.draw() }));
+
+            purpleProjectiles.forEach(pp => {
+                renderList.push({
+                    z: pp.z,
+                    draw: () => {
+                        const p = project3D(pp.lane, 0.18, pp.z);
+                        const r = 68 * p.scale;
+                        ctx.save();
+                        const grad = ctx.createRadialGradient(p.x, p.y, 4 * p.scale, p.x, p.y, r);
+                        grad.addColorStop(0, '#ffffff');
+                        grad.addColorStop(0.35, '#e879f9');
+                        grad.addColorStop(0.75, 'rgba(147, 51, 234, 0.85)');
+                        grad.addColorStop(1, 'rgba(88, 28, 135, 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                });
+            });
+
+            renderList.sort((a, b) => b.z - a.z);
+            renderList.forEach(item => item.draw());
+
+            // Render Screen-Space Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= 0.045;
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = pt.life;
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // 7. INPUT CONTROLS & GAME STATE HANDLERS
+        // ==========================================
+        window.addEventListener('keydown', e => {
+            if (gameState !== 'PLAYING') return;
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                e.preventDefault();
+                player.switchLane(-1);
+            } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                e.preventDefault();
+                player.switchLane(1);
+            } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+                e.preventDefault();
+                player.jump();
+            } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                player.slide();
+            } else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+                e.preventDefault();
+                activateHollowPurple();
+            }
+        });
+
+        // Mobile Buttons
+        document.getElementById('touch-left').addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.switchLane(-1);
+        });
+        document.getElementById('touch-right').addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.switchLane(1);
+        });
+        document.getElementById('touch-jump').addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.jump();
+        });
+        document.getElementById('touch-duck').addEventListener('touchstart', e => {
+            e.preventDefault();
+            if (gameState === 'PLAYING') player.slide();
+        });
+        document.getElementById('touch-purple').addEventListener('touchstart', e => {
+            e.preventDefault();
+            activateHollowPurple();
+        });
+
+        // Touch Swipe Gestures
+        let touchStartX = 0;
+        let touchStartY = 0;
+        canvas.addEventListener('touchstart', e => {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+
+        canvas.addEventListener('touchend', e => {
+            if (gameState !== 'PLAYING') return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
+            if (Math.abs(dx) > Math.abs(dy)) {
+                if (dx > 25) player.switchLane(1);
+                else if (dx < -25) player.switchLane(-1);
+            } else {
+                if (dy < -25) player.jump();
+                else if (dy > 25) player.slide();
+            }
+        }, { passive: true });
+
+        function startGame() {
+            SoundEngine.init();
+            gameState = 'PLAYING';
+            distance = 0;
+            score = 0;
+            speedZ = 0.011;
+            frameCount = 0;
+            cursedEnergy = 0;
+            orbCombo = 0;
+            hollowPurpleActive = false;
+            hollowPurpleTimer = 0;
+            obstacles = [];
+            orbs = [];
+            purpleProjectiles = [];
+            particles = [];
+
+            player.lane = 0;
+            player.visualX = 0;
+            player.jumpY = 0;
+            player.vy = 0;
+            player.isJumping = false;
+            player.isSliding = false;
+
+            sukuna.lane = 0;
+            sukuna.visualX = 0;
+            sukuna.z = 0.54;
+
+            updateEnergyUI();
+            SoundEngine.startBGM();
+
+            document.getElementById('modal-screen').classList.add('opacity-0', 'pointer-events-none');
+            document.getElementById('final-stats').classList.add('hidden');
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameState = 'GAMEOVER';
+            SoundEngine.stopBGM();
+
+            const finalScoreInt = Math.floor(score);
+            if (finalScoreInt > highScore) {
+                highScore = finalScoreInt;
+                localStorage.setItem('gojo_subway_best', highScore);
+                document.getElementById('highscore-display').innerText = highScore;
+            }
+
+            document.getElementById('final-distance').innerText = Math.floor(distance) + ' m';
+            document.getElementById('final-score').innerText = finalScoreInt;
+            document.getElementById('final-best').innerText = highScore;
+            document.getElementById('final-stats').classList.remove('hidden');
+
+            const modal = document.getElementById('modal-screen');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            document.getElementById('modal-title').innerText = 'SUKUNA ESCAPED!';
+            document.getElementById('modal-desc').innerText = 'You crashed in Shibuya Station! Switch lanes with Left/Right, jump barriers, slide under signs, and unleash Hollow Purple.';
+            document.getElementById('start-btn').innerText = 'PLAY AGAIN';
+        }
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+    </script>
+</body>
+</html>
